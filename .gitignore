@@ -1,0 +1,16 @@
+# sbt output
+target/
+.sbt/
+
+# IDE stuff
+.idea/
+.vscode/
+
+# metals
+.metals/
+metals.sbt
+.bloop/
+*.semanticdb
+
+# scala-cli output
+.scala-build
