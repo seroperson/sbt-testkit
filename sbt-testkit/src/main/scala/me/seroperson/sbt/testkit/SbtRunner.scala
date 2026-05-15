@@ -4,7 +4,6 @@ import java.io.{File, IOException}
 import scala.concurrent.duration.*
 import sbt.io.IO
 import sbt.io.syntax.*
-import sbt.protocol.ServerSession
 import me.seroperson.sbt.testkit.internal.{BuildLoader, ForkedRunner}
 
 /** Determines how sbt is launched */
@@ -63,9 +62,6 @@ trait SbtRunner extends AutoCloseable {
 
   /** The base directory of the sbt build */
   def baseDirectory: File
-
-  /** The underlying server session for low-level protocol interaction */
-  def session: ServerSession
 
   /**
    * Execute a single sbt task
@@ -165,8 +161,11 @@ trait SbtRunner extends AutoCloseable {
    * @param sourcePath Source file path relative to build directory
    * @param destPath Destination file path relative to build directory
    */
-  def copyFile(sourcePath: String, destPath: String): Unit =
-    IO.copyFile(baseDirectory / sourcePath, baseDirectory / destPath)
+  def copyFile(sourcePath: String, destPath: String): Unit = {
+    val dest = baseDirectory / destPath
+    IO.copyFile(baseDirectory / sourcePath, dest)
+    dest.setLastModified(System.currentTimeMillis())
+  }
 
   /**
    * Check if a file does not exist

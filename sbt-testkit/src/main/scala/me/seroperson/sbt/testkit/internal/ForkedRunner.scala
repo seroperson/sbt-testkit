@@ -8,10 +8,13 @@ import sbt.io.syntax.*
 import sbt.protocol.{ServerSession, SettingQuery, SettingQuerySuccess}
 import sbt.protocol.codec.JsonProtocol.given
 import sjsonnew.support.scalajson.unsafe.CompactPrinter
+import sjsonnew.shaded.scalajson.ast.unsafe.*
 import java.io.File
-import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.{AtomicBoolean, AtomicInteger}
 import scala.concurrent.duration.*
 import scala.sys.process.{Process, ProcessLogger}
+import scala.util.Try
 
 private[testkit] class ForkedRunner private (
     val id: String,
@@ -23,6 +26,30 @@ private[testkit] class ForkedRunner private (
 ) extends SbtRunner {
 
   private val logCapture = new LogCapture()
+  private val notificationDrainerRunning = new AtomicBoolean(true)
+
+  // Drains server notifications and logs them, so application output is visible
+  private val notificationDrainer = new Thread(s"sbt-testkit-notification-drainer-$id") {
+    setDaemon(true)
+    override def run(): Unit =
+      while (notificationDrainerRunning.get && session.isRunning) {
+        session.waitForNotificationMsg(1.second)(_ => true).foreach { msg =>
+          // Extract message text from notification params
+          val text = msg.params match {
+            case Some(obj: JObject) =>
+              obj.value.collectFirst { case JField("message", JString(s)) => s }
+                .getOrElse(CompactPrinter(obj))
+            case Some(other) => CompactPrinter(other)
+            case None => ""
+          }
+          if (text.nonEmpty) {
+            logCapture.addLine(text)
+            if (config.debugLogging) hostLog(text)
+          }
+        }
+      }
+  }
+  notificationDrainer.start()
 
   override def run(task: String): TaskResult = {
     logCapture.clear()
@@ -86,6 +113,8 @@ private[testkit] class ForkedRunner private (
 
   override def close(): Unit =
     try {
+      notificationDrainerRunning.set(false)
+      notificationDrainer.join(2000)
       hostLog("Shutting down sbt instance")
       session.shutdown(process.isAlive, () => process.destroy()).get
     } finally {
@@ -105,7 +134,7 @@ private[testkit] class ForkedRunner private (
 private[testkit] object ForkedRunner {
 
   private val StaticJvmSbtArgs =
-    Seq("-Dsbt.banner=false", "-Djline.terminal=none", "-Dsbt.io.virtual=false")
+    Seq("-Dsbt.banner=false", "-Djline.terminal=none")
   private val ServerArg = "--server"
   private val DetachStdioArg = "--detach-stdio"
   private val LaunchJarProperty = "sbt.launch.jar"
