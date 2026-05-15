@@ -1,10 +1,9 @@
-val sbtProtocolVersion = "2.0.0-RC9-bin-SNAPSHOT"
+val sbtProtocolVersion = "2.0.0-RC12"
 val ioVersion = "1.10.5"
 
 ThisBuild / organization := "me.seroperson"
 ThisBuild / version := "0.1.0-SNAPSHOT"
 ThisBuild / scalaVersion := "3.8.2"
-ThisBuild / resolvers += Resolver.mavenLocal
 
 lazy val sbtTestkit = (project in file("sbt-testkit"))
   .settings(
@@ -26,7 +25,7 @@ lazy val sbtTestkitPlugin = (project in file("sbt-testkit-plugin"))
     (pluginCrossBuild / sbtVersion) := {
       scalaBinaryVersion.value match {
         case "2.12" => "1.12.3"
-        case _      => "2.0.0-RC10"
+        case _      => "2.0.0-RC12"
       }
     },
     Compile / sourceGenerators += Def.task {
