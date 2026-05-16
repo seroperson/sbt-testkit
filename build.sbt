@@ -1,13 +1,40 @@
 val sbtProtocolVersion = "2.0.0-RC12"
 val ioVersion = "1.10.5"
 
+lazy val scala212 = "2.12.21"
+lazy val scala3 = "3.8.2"
+
 ThisBuild / organization := "me.seroperson"
-ThisBuild / version := "0.1.0-SNAPSHOT"
-ThisBuild / scalaVersion := "3.8.2"
+ThisBuild / scalaVersion := scala3
+
+// Publishing settings
+ThisBuild / licenses := List("MIT" -> url("https://opensource.org/licenses/MIT"))
+ThisBuild / homepage := Some(url("https://github.com/seroperson/sbt-testkit"))
+ThisBuild / scmInfo := Some(
+  ScmInfo(
+    url("https://github.com/seroperson/sbt-testkit"),
+    "scm:git:git://github.com/seroperson/sbt-testkit.git",
+    Some("scm:git:ssh://git@github.com/seroperson/sbt-testkit.git")
+  )
+)
+ThisBuild / developers := List(
+  Developer(
+    id = "seroperson",
+    name = "Daniil Sivak",
+    email = "seroperson@gmail.com",
+    url = url("https://seroperson.me/")
+  )
+)
+
+LocalRootProject / name := "sbt-testkit-root"
+LocalRootProject / publish / skip := true
+LocalRootProject / publishLocal / skip := true
+LocalRootProject / publishM2 / skip := true
 
 lazy val sbtTestkit = (project in file("sbt-testkit"))
   .settings(
     name := "sbt-testkit",
+    crossScalaVersions := Seq(scala3),
     libraryDependencies ++= Seq(
       "org.scala-sbt" %% "protocol" % sbtProtocolVersion,
       "org.scala-sbt" %% "io" % ioVersion,
@@ -21,7 +48,7 @@ lazy val sbtTestkitPlugin = (project in file("sbt-testkit-plugin"))
   .enablePlugins(SbtPlugin)
   .settings(
     name := "sbt-testkit-plugin",
-    crossScalaVersions := Seq("3.8.2", "2.12.21"),
+    crossScalaVersions := Seq(scala3, scala212),
     (pluginCrossBuild / sbtVersion) := {
       scalaBinaryVersion.value match {
         case "2.12" => "1.12.3"
